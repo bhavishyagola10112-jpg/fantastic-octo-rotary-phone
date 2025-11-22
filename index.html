@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF Page Number Adder</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        margin: 0;
+        padding: 0;
+        background: #111;
+        color: #fff;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-direction: column;
+    }
+
+    .container {
+        margin-top: 50px;
+        background: #1e1e1e;
+        padding: 25px;
+        width: 90%;
+        max-width: 550px;
+        border-radius: 15px;
+        text-align: center;
+        box-shadow: 0 0 20px rgba(255,255,255,0.1);
+    }
+
+    .inputBox, select, button, input[type="text"] {
+        width: 90%;
+        padding: 12px;
+        margin: 10px 0;
+        border-radius: 10px;
+        border: none;
+        outline: none;
+        font-size: 15px;
+    }
+
+    button {
+        background: #ff9800;
+        color: #000;
+        font-weight: bold;
+        cursor: pointer;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+        margin: 10px auto;
+        width: 90%;
+    }
+
+    button:hover {
+        background: #ffa726;
+    }
+
+    #downloadBtn {
+        display: none;
+        background: #4caf50;
+        color: #000;
+    }
+
+    #previewBtn {
+        background: #03a9f4;
+    }
+
+    .footer {
+        position: fixed;
+        bottom: 0;
+        width: 100%;
+        background: #222;
+        padding: 10px 0;
+        color: #fff;
+        font-size: 18px;
+        text-align: center;
+        overflow: hidden;
+        white-space: nowrap;
+    }
+
+    .sliderText {
+        display: inline-block;
+        animation: slide 8s linear infinite;
+        background: linear-gradient(90deg, red, yellow, green, cyan, blue, violet);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-weight: bold;
+    }
+
+    @keyframes slide {
+        0% { transform: translateX(100%); }
+        100% { transform: translateX(-100%); }
+    }
+
+    .dark-toggle {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        cursor: pointer;
+        font-size: 24px;
+    }
+</style>
+</head>
+<body>
+
+<div class="dark-toggle" id="themeToggle" onclick="toggleDark()">🌙</div>
+
+<div class="container">
+
+    <div id="dropZone" style="border: 2px dashed #555; padding: 25px; border-radius: 15px; cursor: pointer; margin-bottom: 15px;">📂 Drag & Drop PDF Here</div>
+    <input type="file" id="pdfInput" class="inputBox" accept="application/pdf" style="display:none;">
+
+    <input type="text" id="nameInput" placeholder="Enter output file name" class="inputBox">
+
+    <select id="position">
+        <option value="top-left">Top Left</option>
+        <option value="top-right">Top Right</option>
+        <option value="bottom-left">Bottom Left</option>
+        <option value="bottom-right">Bottom Right</option>
+        <option value="center">Center</option>
+    </select>
+
+    <button onclick="previewPDF()" id="previewBtn">👁️ Preview</button>
+
+    <button onclick="addPageNumbers()">📝 Add Page Numbers</button>
+
+    <a id="downloadBtn" download>
+        <button>⬇️ Download PDF</button>
+    </a>
+</div>
+
+<div class="footer">
+    <span class="sliderText">If there is any fault in any tool please let us know</span>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script>
+function toggleDark(){
+    const toggle = document.getElementById('themeToggle');
+    document.body.classList.toggle("light");
+
+    if(document.body.classList.contains("light")){
+        document.body.style.background="#fff";
+        document.body.style.color="#000";
+        toggle.textContent = "☀️";
+    } else {
+        document.body.style.background="#111";
+        document.body.style.color="#fff";
+        toggle.textContent = "🌙";
+    }
+}
+
+async function previewPDF(){
+    document.body.classList.toggle("light");
+    if(document.body.classList.contains("light")){
+        document.body.style.background="#fff";
+        document.body.style.color="#000";
+    } else {
+        document.body.style.background="#111";
+        document.body.style.color="#fff";
+    }
+}
+
+document.getElementById('dropZone').addEventListener('click', () => document.getElementById('pdfInput').click());
+
+document.getElementById('dropZone').addEventListener('dragover', (e) => {
+    e.preventDefault();
+    e.target.style.background = '#333';
+});
+
+document.getElementById('dropZone').addEventListener('dragleave', (e) => {
+    e.preventDefault();
+    e.target.style.background = 'none';
+});
+
+document.getElementById('dropZone').addEventListener('drop', (e) => {
+    e.preventDefault();
+    e.target.style.background = 'none';
+    const file = e.dataTransfer.files[0];
+    if(file && file.type === 'application/pdf'){
+        document.getElementById('pdfInput').files = e.dataTransfer.files;
+        e.target.innerHTML = '✅ File Selected: ' + file.name;
+    } else {
+        alert('Please drop a valid PDF file');
+    }
+});
+
+async function previewPDF(){
+    alert("Preview feature coming soon!");
+}
+
+async function addPageNumbers(){
+    const file = document.getElementById("pdfInput").files[0];
+    if(!file){ alert("Please upload a PDF"); return; }
+
+    const position = document.getElementById("position").value;
+    const name = document.getElementById("nameInput").value || "numbered_pdf";
+
+    const arrayBuffer = await file.arrayBuffer();
+    const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer);
+    const pages = pdfDoc.getPages();
+
+    pages.forEach((page, index) => {
+        const { width, height } = page.getSize();
+        const text = `${index + 1}`;
+        let x = 20, y = 20;
+        if(position === "top-left") { x = 20; y = height - 20; }
+        if(position === "top-right") { x = width - 40; y = height - 20; }
+        if(position === "bottom-left") { x = 20; y = 20; }
+        if(position === "bottom-right") { x = width - 40; y = 20; }
+        if(position === "center") { x = width / 2; y = height / 2; }
+
+        page.drawText(text + '.', {
+            x,
+            y,
+            size: 13,
+            color: PDFLib.rgb(0, 0, 0)
+        });
+    });
+
+    const pdfBytes = await pdfDoc.save();
+    const blob = new Blob([pdfBytes], { type: "application/pdf" });
+    const url = URL.createObjectURL(blob);
+
+    const downloadBtn = document.getElementById("downloadBtn");
+    downloadBtn.href = url;
+    downloadBtn.download = name + ".pdf";
+    downloadBtn.style.display = "block";
+}
+</script>
+
+</body>
+</html>
